@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtex Wholesale — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --red:#DD1D1D;--dark:#0C0C0C;--dark2:#141414;--dark3:#1C1C1C;
+  --border:#252525;--text:#F0EEE9;--muted:#666;--dim:#333;
+  --green:#22C55E;--amber:#F59E0B;--blue:#3B82F6;--gd:#1A9E5C;
+}
+html,body{height:100%;overflow:hidden;background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-columns:200px 1fr;grid-template-rows:48px 1fr;height:100vh;}
+
+/* TOP BAR */
+.topbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 1.2rem;background:var(--dark2);border-bottom:1px solid var(--border);}
+.brand{display:flex;align-items:center;gap:.5rem;}
+.vmark{width:15px;height:15px;background:var(--red);clip-path:polygon(50% 0%,100% 100%,50% 73%,0% 100%);}
+.bname{font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:.1em;}
+.bname span{color:var(--red);}
+.top-center{font-size:.6rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);}
+.top-right{display:flex;align-items:center;gap:.75rem;}
+.caller-pills{display:flex;gap:.3rem;}
+.cpill{padding:.22rem .65rem;border-radius:20px;font-size:.65rem;font-weight:600;border:1.5px solid var(--border);cursor:pointer;color:var(--muted);transition:all .18s;}
+.cpill.on{background:var(--red);border-color:var(--red);color:#fff;}
+.top-date{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--dim);}
+
+/* SIDEBAR */
+.sidebar{background:var(--dark2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-label{font-size:.52rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding:.85rem 1rem .4rem;}
+.nav-item{display:flex;align-items:center;gap:.7rem;padding:.6rem 1rem;cursor:pointer;transition:all .18s;border-left:2px solid transparent;margin:0 .3rem;border-radius:0 6px 6px 0;}
+.nav-item:hover{background:var(--dark3);}
+.nav-item.active{background:rgba(221,29,29,.08);border-left-color:var(--red);}
+.nav-icon{font-size:1rem;width:22px;text-align:center;flex-shrink:0;}
+.nav-text{font-size:.78rem;font-weight:500;color:var(--muted);}
+.nav-item.active .nav-text{color:var(--text);}
+.nav-item:hover .nav-text{color:var(--text);}
+.sidebar-foot{margin-top:auto;padding:.85rem 1rem;border-top:1px solid var(--border);}
+.coming-soon{font-size:.6rem;color:var(--dim);display:flex;align-items:center;gap:.5rem;padding:.45rem .7rem;border:1px dashed var(--border);border-radius:6px;cursor:default;}
+.coming-soon-icon{font-size:.8rem;}
+
+/* MAIN CONTENT */
+.main{overflow:hidden;position:relative;min-width:0;height:100%;}
+.tool-panel{position:absolute;inset:0;display:none;overflow:hidden;pointer-events:none;}
+.tool-panel.active{display:flex;flex-direction:column;pointer-events:all;}
+
+/* ══════════════════════════════════
+   TOOL 1: MAO CALCULATOR
+══════════════════════════════════ */
+#t1{flex-direction:row;}
+.mao-left{width:380px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--dark2);flex-shrink:0;}
+.mao-right{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+/* reuse panel header style */
+.panel-hdr{padding:.75rem 1.2rem;border-bottom:1px solid var(--border);flex-shrink:0;}
+.panel-title{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.04em;line-height:1;}
+.panel-title span{color:var(--red);}
+.panel-sub{font-size:.62rem;color:var(--muted);margin-top:.15rem;}
+.panel-body{flex:1;overflow-y:auto;padding:.9rem 1.2rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.panel-foot{padding:.7rem 1.2rem;border-top:1px solid var(--border);flex-shrink:0;}
+/* Sections */
+.sec-t{font-size:.55rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:.55rem;padding-bottom:.35rem;border-bottom:1px solid var(--border);}
+.sec{margin-bottom:.9rem;}
+.fl{font-size:.6rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem;display:flex;justify-content:space-between;align-items:baseline;}
+.fl em{font-style:normal;font-family:'DM Mono',monospace;font-size:.62rem;color:var(--dim);}
+.iw{display:flex;align-items:center;background:var(--dark3);border:1.5px solid var(--border);border-radius:6px;overflow:hidden;transition:border-color .18s;}
+.iw:focus-within{border-color:var(--red);}
+.isym{padding:.45rem .65rem;font-family:'DM Mono',monospace;font-size:.78rem;color:var(--muted);background:var(--dark);border-right:1px solid var(--border);}
+.iw input{flex:1;background:transparent;border:none;outline:none;padding:.45rem .65rem;font-family:'DM Mono',monospace;font-size:.85rem;font-weight:500;color:var(--text);min-width:0;-moz-appearance:textfield;}
+.iw input::-webkit-outer-spin-button,.iw input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.fhint{font-size:.57rem;color:var(--dim);margin-top:.2rem;line-height:1.3;}
+.fhint.warn{color:rgba(245,158,11,.5);}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;}
+.sl-row{display:flex;align-items:center;gap:.55rem;margin-top:.32rem;}
+.sl-row input[type=range]{flex:1;-webkit-appearance:none;height:3px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
+.sl-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--red);border:2px solid var(--dark);cursor:pointer;}
+.sl-v{font-family:'DM Mono',monospace;font-size:.78rem;font-weight:500;color:var(--text);min-width:34px;text-align:right;}
+/* Results */
+.mao-rbody{flex:1;padding:.9rem 1.2rem;display:flex;flex-direction:column;gap:.75rem;overflow:hidden;}
+.mao-hero{border-radius:11px;padding:.95rem 1.2rem;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.85rem;border:1.5px solid;flex-shrink:0;}
+.mao-hero.neutral{background:var(--dark2);border-color:var(--border);}
+.mao-hero.deal{background:rgba(34,197,94,.05);border-color:rgba(34,197,94,.28);}
+.mao-hero.nodeal{background:rgba(221,29,29,.05);border-color:rgba(221,29,29,.28);}
+.mao-lbl{font-size:.52rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem;}
+.mao-v{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:.02em;line-height:1;}
+.mao-v.g{color:var(--green);}
+.mao-v.r{color:var(--red);}
+.mao-v.n{color:var(--muted);}
+.mao-s{font-size:.62rem;color:var(--muted);margin-top:.15rem;}
+.vpill{padding:.38rem .95rem;border-radius:6px;font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:.05em;white-space:nowrap;}
+.vpill.deal{background:rgba(34,197,94,.15);color:var(--green);}
+.vpill.nodeal{background:rgba(221,29,29,.15);color:var(--red);}
+.vpill.neutral{background:var(--dim);color:var(--muted);}
+.vr{font-size:.57rem;color:var(--muted);margin-top:.25rem;text-align:right;}
+.metrics4{display:grid;grid-template-columns:repeat(4,1fr);gap:.55rem;flex-shrink:0;}
+.mc{background:var(--dark2);border:1px solid var(--border);border-radius:8px;padding:.7rem .8rem;}
+.mc.acc{border-color:rgba(221,29,29,.18);}
+.mc-l{font-size:.5rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin-bottom:.2rem;}
+.mc-v{font-family:'DM Mono',monospace;font-size:1.25rem;font-weight:500;line-height:1;}
+.mc-v.g{color:var(--green);}
+.mc-v.r{color:var(--red);}
+.mc-v.a{color:var(--amber);}
+.mc-v.b{color:var(--blue);}
+.mc-v.n{color:var(--text);}
+.mc-m{font-size:.52rem;color:var(--muted);margin-top:.14rem;}
+.mc-bar{height:3px;background:var(--border);border-radius:2px;margin-top:.4rem;overflow:hidden;}
+.mc-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.bkdown{background:var(--dark2);border:1px solid var(--border);border-radius:9px;padding:.75rem 1rem;flex-shrink:0;}
+.bk-t{font-size:.52rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:.55rem;}
+.bk-r{display:flex;align-items:center;justify-content:space-between;padding:.24rem 0;border-bottom:1px solid rgba(255,255,255,.03);}
+.bk-r:last-child{border-bottom:none;}
+.bk-l{font-size:.72rem;color:var(--muted);}
+.bk-val{font-family:'DM Mono',monospace;font-size:.76rem;font-weight:500;}
+.bk-val.r{color:var(--red);}
+.bk-val.g{color:var(--green);}
+.bk-val.a{color:var(--amber);}
+.bk-div{height:1px;background:var(--border);margin:.3rem 0;}
+.rules2{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;flex-shrink:0;}
+.rule{background:var(--dark2);border:1px solid var(--border);border-radius:7px;padding:.5rem .75rem;display:flex;align-items:center;gap:.5rem;}
+.rdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;transition:background .3s;}
+.rtxt{font-size:.64rem;color:var(--muted);line-height:1.3;}
+.rtxt strong{color:var(--text);}
+.foot-btns{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;}
+.fbtn{padding:.52rem;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:.74rem;font-weight:600;cursor:pointer;border:none;transition:all .18s;text-align:center;}
+.fbtn.sec{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.fbtn.sec:hover{border-color:var(--muted);color:var(--text);}
+.fbtn.pri{background:var(--red);color:#fff;}
+.fbtn.pri:hover{background:#8A1212;}
+
+/* ══════════════════════════════════
+   TOOL 2: REHAB ESTIMATOR
+══════════════════════════════════ */
+#t2{flex-direction:row;}
+.reh-left{width:420px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--dark2);flex-shrink:0;}
+.reh-right{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.prog-wrap{padding:.55rem 1.2rem;border-bottom:1px solid var(--border);flex-shrink:0;}
+.prog-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.35rem;}
+.prog-lbl{font-size:.6rem;color:var(--muted);}
+.prog-ct{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);}
+.prog-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--red);border-radius:2px;transition:width .4s ease;}
+.q-body{flex:1;overflow-y:auto;padding:1rem 1.2rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.qb{display:none;}
+.qb.active{display:block;}
+.q-num{font-size:.55rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--red);margin-bottom:.35rem;}
+.q-text{font-size:.95rem;font-weight:600;color:var(--text);line-height:1.3;margin-bottom:.2rem;}
+.q-hint{font-size:.68rem;color:var(--muted);margin-bottom:.9rem;line-height:1.4;}
+.opts{display:flex;flex-direction:column;gap:.4rem;}
+.opt{display:flex;align-items:center;gap:.75rem;padding:.65rem .9rem;background:var(--dark3);border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .18s;}
+.opt:hover{border-color:rgba(221,29,29,.3);}
+.opt.sel{border-color:var(--red);background:rgba(221,29,29,.07);}
+.opt-ic{font-size:1rem;flex-shrink:0;width:24px;text-align:center;}
+.opt-tx{font-size:.8rem;font-weight:500;color:var(--text);}
+.opt-sb{font-size:.64rem;color:var(--muted);margin-top:.08rem;}
+.opt-ck{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.58rem;transition:all .18s;}
+.opt.sel .opt-ck{background:var(--red);border-color:var(--red);color:#fff;}
+.prop-fs{display:grid;gap:.5rem;margin-bottom:.5rem;}
+.prop-r{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;}
+.pfl{font-size:.58rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:.24rem;}
+.pfi{width:100%;background:var(--dark3);border:1.5px solid var(--border);border-radius:6px;padding:.45rem .7rem;font-family:'DM Sans',sans-serif;font-size:.8rem;color:var(--text);outline:none;transition:border-color .18s;}
+.pfi:focus{border-color:var(--red);}
+.pfi::placeholder{color:var(--dim);}
+.q-nav{padding:.7rem 1.2rem;border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:.5rem;}
+.qnbtn{flex:1;padding:.52rem;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:.76rem;font-weight:600;cursor:pointer;border:none;transition:all .18s;}
+.qnbtn.back{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.qnbtn.back:hover{border-color:var(--muted);color:var(--text);}
+.qnbtn.nxt{background:var(--red);color:#fff;}
+.qnbtn.nxt:hover{background:#8A1212;}
+.qnbtn:disabled{background:var(--dim);cursor:not-allowed;color:var(--muted);}
+/* Rehab results */
+.reh-rbody{flex:1;overflow-y:auto;padding:.9rem 1.2rem;display:flex;flex-direction:column;gap:.75rem;}
+.range-hero{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;flex-shrink:0;}
+.rh{border-radius:11px;padding:.9rem 1rem;text-align:center;border:1.5px solid;}
+.rh.low{background:rgba(34,197,94,.05);border-color:rgba(34,197,94,.22);}
+.rh.mid{background:rgba(221,29,29,.05);border-color:rgba(221,29,29,.28);}
+.rh.high{background:rgba(245,158,11,.05);border-color:rgba(245,158,11,.22);}
+.rh-lbl{font-size:.54rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin-bottom:.25rem;}
+.rh.low .rh-lbl{color:rgba(34,197,94,.7);}
+.rh.mid .rh-lbl{color:rgba(221,29,29,.7);}
+.rh.high .rh-lbl{color:rgba(245,158,11,.7);}
+.rh-v{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.02em;line-height:1;}
+.rh.low .rh-v{color:var(--green);}
+.rh.mid .rh-v{color:var(--red);}
+.rh.high .rh-v{color:var(--amber);}
+.rh-s{font-size:.58rem;margin-top:.2rem;}
+.rh.low .rh-s{color:rgba(34,197,94,.55);}
+.rh.mid .rh-s{color:rgba(221,29,29,.45);}
+.rh.high .rh-s{color:rgba(245,158,11,.55);}
+.sum-card{background:var(--dark2);border:1px solid var(--border);border-radius:9px;padding:.85rem 1rem;}
+.sc-t{font-size:.52rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem;}
+.sc-r{display:flex;align-items:center;justify-content:space-between;padding:.28rem 0;border-bottom:1px solid rgba(255,255,255,.03);}
+.sc-r:last-child{border-bottom:none;}
+.sc-lbl{font-size:.72rem;color:var(--muted);}
+.sc-rng{font-family:'DM Mono',monospace;font-size:.74rem;font-weight:500;color:var(--text);}
+.sc-rng.zero{color:var(--dim);}
+.flags-card{background:var(--dark2);border:1px solid var(--border);border-radius:9px;padding:.8rem 1rem;}
+.flags-t{font-size:.52rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:.55rem;}
+.flag-i{display:flex;align-items:flex-start;gap:.55rem;padding:.25rem 0;font-size:.72rem;color:var(--muted);line-height:1.35;}
+.fdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:.26rem;}
+.fdot.red{background:var(--red);}
+.fdot.amber{background:var(--amber);}
+.fdot.green{background:var(--green);}
+.reh-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.65rem;padding:2rem;}
+.re-icon{font-size:2.5rem;opacity:.2;}
+.re-t{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.05em;color:var(--muted);}
+.re-s{font-size:.72rem;color:var(--dim);max-width:240px;line-height:1.55;}
+
+/* ══════════════════════════════════
+   TOOL 3: OFFER GENERATOR
+══════════════════════════════════ */
+#t3{flex-direction:row;}
+.off-left{width:360px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--dark2);flex-shrink:0;}
+.off-right{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.tone-row{display:flex;gap:.35rem;flex-wrap:wrap;}
+.tpill{padding:.24rem .65rem;border-radius:20px;font-size:.64rem;font-weight:600;border:1.5px solid var(--border);cursor:pointer;color:var(--muted);transition:all .18s;}
+.tpill:hover{border-color:rgba(221,29,29,.35);color:var(--text);}
+.tpill.on{background:var(--red);border-color:var(--red);color:#fff;}
+.offer-preview{flex:1;overflow-y:auto;padding:1.2rem 1.8rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.offer-card{background:var(--dark2);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.offer-card-hdr{padding:.48rem .9rem;background:var(--dark3);border-bottom:1px solid var(--border);font-size:.55rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;}
+.copy-mini{padding:.2rem .6rem;background:transparent;border:1px solid var(--border);border-radius:4px;font-family:'DM Sans',sans-serif;font-size:.58rem;color:var(--muted);cursor:pointer;transition:all .18s;}
+.copy-mini:hover{border-color:var(--red);color:var(--text);}
+.offer-text{padding:1.1rem 1.2rem;font-size:.82rem;line-height:1.85;color:var(--text);white-space:pre-wrap;word-break:break-word;}
+.off-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.65rem;padding:2rem;}
+.oe-icon{font-size:2.5rem;opacity:.2;}
+.oe-t{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.05em;color:var(--muted);}
+.oe-s{font-size:.72rem;color:var(--dim);max-width:240px;line-height:1.55;}
+
+/* ══════════════════════════════════
+   TOOL 4: CALL COMPANION
+══════════════════════════════════ */
+#t4{flex-direction:column;}
+.cc-wrap{flex:1;display:grid;grid-template-columns:1fr 300px;overflow:hidden;}
+.cc-script{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.stage-tabs{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--border);background:var(--dark2);flex-shrink:0;}
+.stab{padding:.45rem .4rem;text-align:center;cursor:pointer;border-right:1px solid var(--border);transition:all .18s;}
+.stab:last-child{border-right:none;}
+.stab-n{font-family:'DM Mono',monospace;font-size:.55rem;color:var(--muted);margin-bottom:.14rem;}
+.stab-t{font-size:.63rem;font-weight:600;color:var(--muted);line-height:1.2;}
+.stab.on{background:rgba(221,29,29,.07);}
+.stab.on .stab-n{color:var(--red);}
+.stab.on .stab-t{color:var(--text);}
+.stab.done .stab-t::after{content:' ✓';color:var(--green);}
+.sc-content{flex:1;overflow-y:auto;padding:1rem 1.2rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.s-hdr{margin-bottom:.85rem;}
+.s-lbl{font-size:.54rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--red);margin-bottom:.25rem;}
+.s-title{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.04em;line-height:1;color:var(--text);}
+.s-sub{font-size:.7rem;color:var(--muted);margin-top:.18rem;line-height:1.35;}
+.sblock{margin-bottom:.85rem;}
+.stag{font-size:.52rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;padding:.17rem .5rem;border-radius:3px;display:inline-block;margin-bottom:.38rem;}
+.stag.say{background:rgba(221,29,29,.14);color:var(--red);}
+.stag.do{background:rgba(59,130,246,.13);color:var(--blue);}
+.stag.if{background:rgba(245,158,11,.13);color:var(--amber);}
+.sline{background:var(--dark2);border:1px solid var(--border);border-left:3px solid;border-radius:0 7px 7px 0;padding:.65rem .9rem;font-size:.79rem;color:var(--text);line-height:1.65;}
+.sline.say{border-left-color:var(--red);}
+.sline.do{border-left-color:var(--blue);color:var(--muted);font-style:italic;}
+.sline.if{border-left-color:var(--amber);}
+.tip-box{background:var(--dark3);border:1px solid var(--border);border-radius:7px;padding:.65rem .9rem;margin-bottom:.7rem;}
+.tip-lbl{font-size:.52rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem;}
+.tip-item{font-size:.72rem;color:var(--muted);line-height:1.55;padding:.17rem 0;display:flex;gap:.45rem;}
+.tip-item::before{content:'→';color:var(--red);flex-shrink:0;}
+.sc-nav{padding:.65rem 1.2rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--dark2);flex-shrink:0;}
+.snbtn{padding:.45rem 1rem;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:.74rem;font-weight:600;cursor:pointer;border:none;transition:all .18s;}
+.snbtn.prev{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.snbtn.prev:hover{border-color:var(--muted);color:var(--text);}
+.snbtn.next{background:var(--red);color:#fff;}
+.snbtn.next:hover{background:#8A1212;}
+.s-prog{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);}
+/* Right panel */
+.cc-right{display:flex;flex-direction:column;overflow:hidden;background:var(--dark2);}
+.cc-prop{padding:.8rem .9rem;border-bottom:1px solid var(--border);flex-shrink:0;}
+.cc-prop-lbl{font-size:.52rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--red);margin-bottom:.45rem;}
+.cc-pf{margin-bottom:.45rem;}
+.cc-pfl{font-size:.57rem;color:var(--muted);margin-bottom:.2rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+.cc-pfi{width:100%;background:var(--dark3);border:1px solid var(--border);border-radius:5px;padding:.38rem .6rem;font-family:'DM Sans',sans-serif;font-size:.74rem;color:var(--text);outline:none;transition:border-color .18s;}
+.cc-pfi:focus{border-color:var(--red);}
+.cc-pr{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;}
+.cc-objs{flex:1;overflow-y:auto;padding:.8rem .9rem;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.cc-obj-lbl{font-size:.52rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;}
+.obj-card{background:var(--dark3);border:1px solid var(--border);border-radius:7px;margin-bottom:.4rem;overflow:hidden;cursor:pointer;transition:border-color .18s;}
+.obj-card:hover{border-color:rgba(221,29,29,.28);}
+.obj-card.open{border-color:rgba(221,29,29,.38);}
+.obj-q{padding:.52rem .75rem;font-size:.72rem;font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:space-between;}
+.obj-arr{font-size:.6rem;color:var(--muted);transition:transform .2s;}
+.obj-card.open .obj-arr{transform:rotate(180deg);}
+.obj-a{display:none;padding:.55rem .75rem;padding-top:0;font-size:.71rem;color:var(--muted);line-height:1.58;border-top:1px solid var(--border);}
+.obj-card.open .obj-a{display:block;padding-top:.5rem;}
+/* Bottom disp strip */
+.disp-strip{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;background:var(--dark2);border-top:1px solid var(--border);flex-shrink:0;}
+.disp-lbl{font-size:.54rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);flex-shrink:0;}
+.db{padding:.32rem .72rem;border-radius:5px;font-size:.66rem;font-weight:600;cursor:pointer;border:1.5px solid;transition:all .18s;white-space:nowrap;}
+.db.cb{border-color:rgba(59,130,246,.35);color:var(--blue);background:rgba(59,130,246,.07);}
+.db.cb:hover{background:rgba(59,130,246,.18);}
+.db.bk{border-color:rgba(34,197,94,.35);color:var(--green);background:rgba(34,197,94,.07);}
+.db.bk:hover{background:rgba(34,197,94,.18);}
+.db.ni{border-color:rgba(221,29,29,.28);color:var(--red);background:rgba(221,29,29,.05);}
+.db.ni:hover{background:rgba(221,29,29,.14);}
+.db.wn{border-color:var(--border);color:var(--muted);background:transparent;}
+.db.wn:hover{border-color:var(--muted);}
+.db.active{opacity:1;transform:scale(1.04);}
+.notes-in{flex:1;background:var(--dark3);border:1px solid var(--border);border-radius:5px;padding:.32rem .6rem;font-family:'DM Sans',sans-serif;font-size:.68rem;color:var(--text);outline:none;}
+.notes-in:focus{border-color:var(--red);}
+.notes-in::placeholder{color:var(--dim);}
+
+.sit-pill{padding:.26rem .55rem;border-radius:6px;font-size:.6rem;font-weight:600;border:1.5px solid var(--border);cursor:pointer;color:var(--muted);background:var(--dark3);transition:all .18s;text-align:center;}
+.sit-pill:hover{border-color:rgba(221,29,29,.3);color:var(--td);}
+.sit-pill.on{background:rgba(221,29,29,.12);border-color:var(--red);color:var(--red);}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand"><div class="vmark"></div><div class="bname">VIRTEX<span>.</span> WHOLESALE</div></div>
+    <div class="top-center">Deal Operations Dashboard</div>
+    <div class="top-right">
+      <div class="caller-pills">
+        <div class="cpill on" onclick="setCaller(this,'Christian')">Christian</div>
+        <div class="cpill" onclick="setCaller(this,'Chance')">Chance</div>
+      </div>
+      <div class="top-date" id="topDate"></div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-label">Tools</div>
+    <div class="nav-item active" onclick="showTool('t1',this)"><div class="nav-icon">🧮</div><div class="nav-text">MAO Calculator</div></div>
+    <div class="nav-item" onclick="showTool('t2',this)"><div class="nav-icon">🔨</div><div class="nav-text">Rehab Estimator</div></div>
+    <div class="nav-item" onclick="showTool('t3',this)"><div class="nav-icon">📋</div><div class="nav-text">Offer Generator</div></div>
+    <div class="nav-item" onclick="showTool('t4',this)"><div class="nav-icon">📞</div><div class="nav-text">Direct to Buyer</div></div>
+    <div class="nav-item" onclick="showTool('t5',this)"><div class="nav-icon">🏢</div><div class="nav-text">Agent Call</div></div>
+    <div class="sidebar-foot">
+      <div class="coming-soon"><div class="coming-soon-icon">📊</div>Deal Tracker — Coming Soon</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ══ T1: MAO CALCULATOR ══ -->
+    <div class="tool-panel active" id="t1">
+      <div class="mao-left">
+        <div class="panel-hdr"><div class="panel-title">MAO <span>CALCULATOR</span></div><div class="panel-sub">MAO = (ARV × discount) − rehab − assignment − closing</div></div>
+        <div class="panel-body">
+          <div class="sec"><div class="sec-t">Property Value</div>
+            <div style="margin-bottom:.6rem;">
+              <div class="fl"><span>After Repair Value (ARV)</span></div>
+              <div class="iw"><div class="isym">$</div><input type="number" id="m_arv" value="250000" min="0" step="5000" oninput="maoCalc()"></div>
+            </div>
+            <div>
+              <div class="fl"><span>Investor Discount</span><em id="m_discV">70%</em></div>
+              <div class="sl-row"><input type="range" id="m_disc" min="60" max="80" value="70" step="1" oninput="maoCalc()"><span class="sl-v" id="m_discS">70%</span></div>
+              <div class="fhint">Cash buyer target — typically 65–75%</div>
+            </div>
+          </div>
+          <div class="sec"><div class="sec-t">Costs & Fees</div>
+            <div class="two">
+              <div><div class="fl"><span>Rehab</span></div><div class="iw"><div class="isym">$</div><input type="number" id="m_rehab" value="40000" min="0" step="1000" oninput="maoCalc()"></div><div class="fhint warn">Min $15K always</div></div>
+              <div><div class="fl"><span>Assignment Fee</span></div><div class="iw"><div class="isym">$</div><input type="number" id="m_assign" value="15000" min="0" step="1000" oninput="maoCalc()"></div></div>
+              <div><div class="fl"><span>Closing Costs</span></div><div class="iw"><div class="isym">$</div><input type="number" id="m_close" value="3000" min="0" step="500" oninput="maoCalc()"></div></div>
+            </div>
+          </div>
+          <div class="sec"><div class="sec-t">Rental Analysis</div>
+            <div style="margin-bottom:.6rem;">
+              <div class="fl"><span>Fair Market Rent / mo</span></div>
+              <div class="iw"><div class="isym">$</div><input type="number" id="m_rent" value="1650" min="0" step="50" oninput="maoCalc()"></div>
+            </div>
+            <div>
+              <div class="fl"><span>Expense Ratio</span><em id="m_expV">40%</em></div>
+              <div class="sl-row"><input type="range" id="m_exp" min="30" max="55" value="40" step="1" oninput="maoCalc()"><span class="sl-v" id="m_expS">40%</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-foot"><div class="foot-btns"><button class="fbtn sec" onclick="maoReset()">Reset</button><button class="fbtn pri" id="maoCopyBtn" onclick="maoCopy()">Copy Summary</button></div></div>
+      </div>
+      <div class="mao-right">
+        <div class="panel-hdr"><div class="panel-title">MAX <span>ALLOWABLE</span> OFFER</div><div class="panel-sub">Checks GY ≥ 8.50% and cap rate ≥ 5.01%</div></div>
+        <div class="mao-rbody">
+          <div class="mao-hero neutral" id="mHero">
+            <div><div class="mao-lbl">Your Offer to Seller (MAO)</div><div class="mao-v n" id="mV">$—</div><div class="mao-s" id="mS">Fill in inputs</div></div>
+            <div style="text-align:right;"><div class="vpill neutral" id="mPill">—</div><div class="vr" id="mVR"></div></div>
+          </div>
+          <div class="metrics4">
+            <div class="mc acc"><div class="mc-l">Gross Yield</div><div class="mc-v n" id="mGY">—%</div><div class="mc-m">Min 8.50%</div><div class="mc-bar"><div class="mc-fill" id="mGYb" style="width:0%;background:var(--muted)"></div></div></div>
+            <div class="mc acc"><div class="mc-l">Cap Rate</div><div class="mc-v n" id="mCap">—%</div><div class="mc-m">Min 5.01%</div><div class="mc-bar"><div class="mc-fill" id="mCapb" style="width:0%;background:var(--muted)"></div></div></div>
+            <div class="mc"><div class="mc-l">Your Profit</div><div class="mc-v b" id="mProf">—</div><div class="mc-m">Assignment fee</div></div>
+            <div class="mc"><div class="mc-l">Buyer Equity</div><div class="mc-v a" id="mEq">—%</div><div class="mc-m">vs ARV after rehab</div></div>
+          </div>
+          <div class="bkdown">
+            <div class="bk-t">Deal Breakdown</div>
+            <div class="bk-r"><span class="bk-l">ARV × Discount</span><span class="bk-val" id="bDisc">—</span></div>
+            <div class="bk-r"><span class="bk-l">− Rehab</span><span class="bk-val r" id="bRehab">—</span></div>
+            <div class="bk-r"><span class="bk-l">− Assignment Fee</span><span class="bk-val r" id="bAssign">—</span></div>
+            <div class="bk-r"><span class="bk-l">− Closing Costs</span><span class="bk-val r" id="bClose">—</span></div>
+            <div class="bk-div"></div>
+            <div class="bk-r"><span class="bk-l" style="font-weight:600;color:var(--amber);">📋 Seller receives</span><span class="bk-val a" id="bSeller">—</span></div>
+            <div class="bk-r"><span class="bk-l" style="font-weight:600;color:var(--green);">🤝 Investor pays</span><span class="bk-val g" id="bInv">—</span></div>
+            <div class="bk-r"><span class="bk-l" style="color:var(--muted);">Investor all-in (incl. rehab)</span><span class="bk-val n" id="bAllin">—</span></div>
+          </div>
+          <div class="rules2">
+            <div class="rule"><div class="rdot" id="dGY" style="background:var(--muted)"></div><div class="rtxt"><strong>GY ≥ 8.50%</strong> — Annual rent ÷ (MAO + rehab)</div></div>
+            <div class="rule"><div class="rdot" id="dCap" style="background:var(--muted)"></div><div class="rtxt"><strong>Cap ≥ 5.01%</strong> — NOI ÷ (MAO + rehab)</div></div>
+            <div class="rule"><div class="rdot" style="background:var(--amber)"></div><div class="rtxt"><strong>Double-check</strong> bed/bath, sqft first</div></div>
+            <div class="rule"><div class="rdot" style="background:var(--amber)"></div><div class="rtxt"><strong>Min $15K rehab</strong> even turnkey</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ T2: REHAB ESTIMATOR ══ -->
+    <div class="tool-panel" id="t2">
+      <div class="reh-left">
+        <div class="panel-hdr"><div class="panel-title">REHAB <span>ESTIMATOR</span></div><div class="panel-sub">10 questions · SW Florida market rates · Low / Mid / High</div></div>
+        <div class="prog-wrap">
+          <div class="prog-top"><span class="prog-lbl" id="rProgL">Property Info</span><span class="prog-ct" id="rProgC">0 / 10</span></div>
+          <div class="prog-track"><div class="prog-fill" id="rProgF" style="width:0%"></div></div>
+        </div>
+        <div class="q-body" id="rQBody">
+          <div class="qb active" id="rq0">
+            <div class="q-num">Property Info</div>
+            <div class="q-text">Tell me about the property.</div>
+            <div class="q-hint">Calibrates estimates to your deal size.</div>
+            <div class="prop-fs">
+              <div><div class="pfl">Address</div><input class="pfi" id="rAddr" placeholder="304 Hiram St, Punta Gorda, FL"></div>
+              <div class="prop-r">
+                <div><div class="pfl">Sq Footage</div><input class="pfi" id="rSqft" type="number" placeholder="1400" oninput="rehCalc()"></div>
+                <div><div class="pfl">Year Built</div><input class="pfi" id="rYear" type="number" placeholder="1985" oninput="rehCalc()"></div>
+              </div>
+              <div class="prop-r">
+                <div><div class="pfl">Bedrooms</div><input class="pfi" id="rBeds" type="number" placeholder="3"></div>
+                <div><div class="pfl">Bathrooms</div><input class="pfi" id="rBaths" type="number" placeholder="2" step="0.5" oninput="rehCalc()"></div>
+              </div>
+            </div>
+          </div>
+          <div class="qb" id="rq1"><div class="q-num">Question 01 of 10</div><div class="q-text">Overall condition of the property?</div><div class="q-hint">This is your baseline multiplier.</div><div class="opts" id="ro1"><div class="opt" onclick="rSel(1,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">Move-in ready / Turnkey</div><div class="opt-sb">Cosmetic only, no major systems</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(1,'B',this)"><div class="opt-ic">🔧</div><div><div class="opt-tx">Light rehab needed</div><div class="opt-sb">Paint, flooring, fixtures, minor repairs</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(1,'C',this)"><div class="opt-ic">🏚</div><div><div class="opt-tx">Medium rehab</div><div class="opt-sb">Kitchen, baths, systems need updating</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(1,'D',this)"><div class="opt-ic">💀</div><div><div class="opt-tx">Full gut / Heavy rehab</div><div class="opt-sb">Everything needs to be replaced</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq2"><div class="q-num">Question 02 of 10</div><div class="q-text">Condition of the roof?</div><div class="q-hint">Florida — insurance won't touch a roof over 15 years old.</div><div class="opts" id="ro2"><div class="opt" onclick="rSel(2,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">Good — under 5 years</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(2,'B',this)"><div class="opt-ic">⚠️</div><div><div class="opt-tx">Aging — 6 to 15 years</div><div class="opt-sb">Minor repairs / tune-up</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(2,'C',this)"><div class="opt-ic">🚨</div><div><div class="opt-tx">Old — 15+ years, repairs needed</div><div class="opt-sb">Partial replacement likely</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(2,'D',this)"><div class="opt-ic">💀</div><div><div class="opt-tx">Failed — full replacement</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq3"><div class="q-num">Question 03 of 10</div><div class="q-text">HVAC / AC situation?</div><div class="q-hint">Florida AC is non-negotiable.</div><div class="opts" id="ro3"><div class="opt" onclick="rSel(3,'A',this)"><div class="opt-ic">❄️</div><div><div class="opt-tx">Working — under 5 years</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(3,'B',this)"><div class="opt-ic">⚠️</div><div><div class="opt-tx">Working — 5 to 12 years</div><div class="opt-sb">Service and plan for replacement</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(3,'C',this)"><div class="opt-ic">🔥</div><div><div class="opt-tx">Old or not working — replace</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(3,'D',this)"><div class="opt-ic">❓</div><div><div class="opt-tx">Unknown — budget worst case</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq4"><div class="q-num">Question 04 of 10</div><div class="q-text">What does the kitchen need?</div><div class="opts" id="ro4"><div class="opt" onclick="rSel(4,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">Fine as-is</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(4,'B',this)"><div class="opt-ic">🎨</div><div><div class="opt-tx">Cosmetic refresh</div><div class="opt-sb">Paint cabinets, new hardware, countertops</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(4,'C',this)"><div class="opt-ic">🔨</div><div><div class="opt-tx">Mid-level remodel</div><div class="opt-sb">New cabinets, counters, appliances</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(4,'D',this)"><div class="opt-ic">💀</div><div><div class="opt-tx">Full gut and rebuild</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq5"><div class="q-num">Question 05 of 10</div><div class="q-text">What do the bathrooms need?</div><div class="opts" id="ro5"><div class="opt" onclick="rSel(5,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">Fine as-is</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(5,'B',this)"><div class="opt-ic">🎨</div><div><div class="opt-tx">Cosmetic refresh</div><div class="opt-sb">Fixtures, vanity, paint</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(5,'C',this)"><div class="opt-ic">🔨</div><div><div class="opt-tx">Mid-level remodel</div><div class="opt-sb">New tile, tub, toilet, vanity</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(5,'D',this)"><div class="opt-ic">💀</div><div><div class="opt-tx">Full gut</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq6"><div class="q-num">Question 06 of 10</div><div class="q-text">Flooring situation?</div><div class="opts" id="ro6"><div class="opt" onclick="rSel(6,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">Good — no replacement</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(6,'B',this)"><div class="opt-ic">🧹</div><div><div class="opt-tx">Partial replacement (30–50%)</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(6,'C',this)"><div class="opt-ic">🔨</div><div><div class="opt-tx">Full replacement throughout</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq7"><div class="q-num">Question 07 of 10</div><div class="q-text">Plumbing or electrical concerns?</div><div class="q-hint">Pre-1990 homes often need panel upgrades or re-piping.</div><div class="opts" id="ro7"><div class="opt" onclick="rSel(7,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">No issues — all updated</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(7,'B',this)"><div class="opt-ic">⚠️</div><div><div class="opt-tx">Minor updates needed</div><div class="opt-sb">Fixtures, outlets, minor fixes</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(7,'C',this)"><div class="opt-ic">🚨</div><div><div class="opt-tx">Major work needed</div><div class="opt-sb">Panel upgrade, re-pipe</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq8"><div class="q-num">Question 08 of 10</div><div class="q-text">Signs of water damage or mold?</div><div class="q-hint">Florida humidity makes this critical.</div><div class="opts" id="ro8"><div class="opt" onclick="rSel(8,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">None visible</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(8,'B',this)"><div class="opt-ic">💧</div><div><div class="opt-tx">Minor — isolated area</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(8,'C',this)"><div class="opt-ic">🚨</div><div><div class="opt-tx">Moderate — multiple areas</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(8,'D',this)"><div class="opt-ic">☣️</div><div><div class="opt-tx">Severe — widespread damage</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq9"><div class="q-num">Question 09 of 10</div><div class="q-text">Window situation?</div><div class="q-hint">Impact windows required by most FL insurers.</div><div class="opts" id="ro9"><div class="opt" onclick="rSel(9,'A',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">Impact windows installed</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(9,'B',this)"><div class="opt-ic">🪟</div><div><div class="opt-tx">Standard windows — good condition</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(9,'C',this)"><div class="opt-ic">🔨</div><div><div class="opt-tx">Need impact window upgrade</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(9,'D',this)"><div class="opt-ic">💀</div><div><div class="opt-tx">Broken / damaged — replace now</div></div><div class="opt-ck">✓</div></div></div></div>
+          <div class="qb" id="rq10"><div class="q-num">Question 10 of 10</div><div class="q-text">Pool condition?</div><div class="opts" id="ro10"><div class="opt" onclick="rSel(10,'A',this)"><div class="opt-ic">🚫</div><div><div class="opt-tx">No pool</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(10,'B',this)"><div class="opt-ic">✅</div><div><div class="opt-tx">Pool in good condition</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(10,'C',this)"><div class="opt-ic">🔧</div><div><div class="opt-tx">Pool needs repairs</div><div class="opt-sb">Resurfacing, equipment, plumbing</div></div><div class="opt-ck">✓</div></div><div class="opt" onclick="rSel(10,'D',this)"><div class="opt-ic">💀</div><div><div class="opt-tx">Pool is a disaster</div></div><div class="opt-ck">✓</div></div></div></div>
+        </div>
+        <div class="q-nav">
+          <button class="qnbtn back" id="rBack" onclick="rPrev()" style="display:none">← Back</button>
+          <button class="qnbtn nxt" id="rNext" onclick="rNext()">Start →</button>
+        </div>
+      </div>
+      <div class="reh-right">
+        <div class="panel-hdr"><div class="panel-title">REHAB <span>ESTIMATE</span></div><div class="panel-sub">SW Florida market rates · 10% contingency included</div></div>
+        <div class="reh-rbody" id="rehResults">
+          <div class="reh-empty"><div class="re-icon">🏚</div><div class="re-t">Answer the questions</div><div class="re-s">Complete the questionnaire to see your low / mid / high rehab estimate.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ T3: OFFER GENERATOR ══ -->
+    <div class="tool-panel" id="t3">
+      <div class="off-left">
+        <div class="panel-hdr"><div class="panel-title">OFFER <span>GENERATOR</span></div><div class="panel-sub">Fill in fields · Pick tone · Copy and paste</div></div>
+        <div class="panel-body">
+          <div class="sec"><div class="sec-t">Your Info</div>
+            <div style="margin-bottom:.55rem;"><div class="fl"><span>Your Name</span></div><div class="iw"><input type="text" id="oYN" placeholder="Christian Rush" oninput="offerRender()"></div></div>
+            <div style="margin-bottom:.55rem;"><div class="fl"><span>Your Phone</span></div><div class="iw"><input type="text" id="oYP" placeholder="(602) 777-0644" oninput="offerRender()"></div></div>
+            <div><div class="fl"><span>Your Email</span></div><div class="iw"><input type="text" id="oYE" placeholder="christian@virtexsolutions.io" oninput="offerRender()"></div></div>
+          </div>
+          <div class="sec"><div class="sec-t">Agent & Property</div>
+            <div style="margin-bottom:.55rem;"><div class="fl"><span>Agent Name</span></div><div class="iw"><input type="text" id="oAN" placeholder="Jane Smith" oninput="offerRender()"></div></div>
+            <div style="margin-bottom:.55rem;"><div class="fl"><span>Brokerage (optional)</span></div><div class="iw"><input type="text" id="oBR" placeholder="Keller Williams" oninput="offerRender()"></div></div>
+            <div><div class="fl"><span>Property Address</span></div><div class="iw"><input type="text" id="oPA" placeholder="304 Hiram St, Punta Gorda" oninput="offerRender()"></div></div>
+          </div>
+          <div class="sec"><div class="sec-t">Offer Details</div>
+            <div class="two">
+              <div><div class="fl"><span>Offer Amount</span></div><div class="iw"><input type="text" id="oOA" placeholder="$117,000" oninput="offerRender()"></div></div>
+              <div><div class="fl"><span>Close Timeline</span></div><div class="iw"><input type="text" id="oCT" placeholder="14 days" oninput="offerRender()"></div></div>
+              <div><div class="fl"><span>Earnest Money</span></div><div class="iw"><input type="text" id="oEM" placeholder="$1,000" oninput="offerRender()"></div></div>
+              <div><div class="fl"><span>Inspection Period</span></div><div class="iw"><input type="text" id="oIP" placeholder="7 days" oninput="offerRender()"></div></div>
+            </div>
+          </div>
+          <div class="sec"><div class="sec-t">Tone</div>
+            <div class="tone-row">
+              <div class="tpill on" onclick="setOfferTone(this,'professional')">Professional</div>
+              <div class="tpill" onclick="setOfferTone(this,'friendly')">Friendly</div>
+              <div class="tpill" onclick="setOfferTone(this,'direct')">Direct & Brief</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-foot"><div class="foot-btns"><button class="fbtn sec" onclick="offerReset()">Reset</button><button class="fbtn pri" id="offCopyBtn" onclick="offerCopy()">Copy Offer</button></div></div>
+      </div>
+      <div class="off-right">
+        <div class="panel-hdr" style="display:flex;align-items:center;justify-content:space-between;">
+          <div><div class="panel-title">OFFER <span>PREVIEW</span></div><div class="panel-sub">Updates live · Ready to paste into email or text</div></div>
+          <button class="fbtn pri" style="white-space:nowrap;padding:.45rem 1rem;" onclick="offerCopy()">Copy ↗</button>
+        </div>
+        <div class="offer-preview" id="offerPreview">
+          <div class="off-empty"><div class="oe-icon">📋</div><div class="oe-t">Fill in the fields</div><div class="oe-s">Enter agent name, property address, and offer amount to generate your offer letter.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ T4: CALL COMPANION ══ -->
+    <div class="tool-panel" id="t4">
+      <div class="stage-tabs" id="cStageTabs">
+        <div class="stab on" onclick="ccGoStage(0)"><div class="stab-n">01</div><div class="stab-t">Opener</div></div>
+        <div class="stab" onclick="ccGoStage(1)"><div class="stab-n">02</div><div class="stab-t">Qualify</div></div>
+        <div class="stab" onclick="ccGoStage(2)"><div class="stab-n">03</div><div class="stab-t">Motivation</div></div>
+        <div class="stab" onclick="ccGoStage(3)"><div class="stab-n">04</div><div class="stab-t">The Pitch</div></div>
+        <div class="stab" onclick="ccGoStage(4)"><div class="stab-n">05</div><div class="stab-t">Objections</div></div>
+        <div class="stab" onclick="ccGoStage(5)"><div class="stab-n">06</div><div class="stab-t">Close</div></div>
+      </div>
+      <div class="cc-wrap">
+        <div class="cc-script">
+          <div class="sc-content" id="ccContent"></div>
+          <div class="sc-nav">
+            <button class="snbtn prev" onclick="ccGoStage(ccStage-1)">← Back</button>
+            <div class="s-prog" id="ccProg">Stage 1 of 6</div>
+            <button class="snbtn next" onclick="ccGoStage(ccStage+1)">Next →</button>
+          </div>
+        </div>
+        <div class="cc-right">
+          <div class="cc-prop">
+            <div class="cc-prop-lbl">Property Info</div>
+            <div class="cc-pf"><div class="cc-pfl">Owner Name</div><input class="cc-pfi" id="ccOwner" placeholder="John Smith" oninput="ccRender()"></div>
+            <div class="cc-pf"><div class="cc-pfl">Property Address</div><input class="cc-pfi" id="ccAddr" placeholder="304 Hiram St, Punta Gorda"></div>
+            <div class="cc-pr">
+              <div class="cc-pf"><div class="cc-pfl">Est. Value</div><input class="cc-pfi" id="ccARV" placeholder="$180,000"></div>
+              <div class="cc-pf"><div class="cc-pfl">Yrs Delinquent</div><input class="cc-pfi" id="ccDelinq" placeholder="2 yrs"></div>
+            </div>
+          </div>
+          <div class="cc-objs">
+            <div class="cc-obj-lbl">Objection Handlers</div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"I'm not interested." <span class="obj-arr">▼</span></div><div class="obj-a">"Totally understand — I'm not here to pressure you. I just wanted to make sure you knew there was an option if you ever wanted a fast, simple exit. Would it be okay if I sent a quick letter with my info just in case?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"How did you get my number?" <span class="obj-arr">▼</span></div><div class="obj-a">"Your contact info is part of the public property record — I found it through county records. I completely respect your privacy. If you'd like me to remove you from my list I'll do that right now."</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"The taxes are already paid." <span class="obj-arr">▼</span></div><div class="obj-a">"That's great — glad you got that sorted. Are you open to a conversation about the property or is the plan to hold onto it for now?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"I already have a realtor." <span class="obj-arr">▼</span></div><div class="obj-a">"No problem at all. What I do is different — no listing, no showings, no commissions. If your agent's deal doesn't work out, I'm a quick call away. What's your timeline looking like?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"What's your offer?" <span class="obj-arr">▼</span></div><div class="obj-a">"I can't give you a solid number until I've seen the property — I don't want to guess and waste your time. Can we schedule a quick walkthrough so I can put a real offer together?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"I need to think about it." <span class="obj-arr">▼</span></div><div class="obj-a">"Of course — this is a big decision. Can I ask what's holding you back? When's a good time for me to follow up — would later this week work?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"I owe too much on it." <span class="obj-arr">▼</span></div><div class="obj-a">"I appreciate you being upfront. Can I ask roughly what you owe? Sometimes the numbers still work — and if they don't, I'd rather tell you honestly than waste your time."</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"Just send me a letter." <span class="obj-arr">▼</span></div><div class="obj-a">"Absolutely — what's the best mailing address? And is there a specific timeline you're working with or more of a down the road thing?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"I don't want to sell below value." <span class="obj-arr">▼</span></div><div class="obj-a">"That's completely fair. What I offer is speed and certainty — no repairs, no commissions, no waiting. If getting full retail is the priority, a traditional sale might be a better fit. But if a fast close with zero hassle is worth something, I'm worth talking to."</div></div>
+          </div>
+          <div class="disp-strip">
+            <div class="disp-lbl">Disp:</div>
+            <button class="db cb" onclick="ccDisp(this)">📞 Callback</button>
+            <button class="db bk" onclick="ccDisp(this)">🏠 Walkthrough</button>
+            <button class="db ni" onclick="ccDisp(this)">✗ Not Interested</button>
+            <button class="db wn" onclick="ccDisp(this)">Wrong #</button>
+            <input class="notes-in" placeholder="Quick notes...">
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- T5: AGENT CALL COMPANION -->
+    <div class="tool-panel" id="t5">
+      <div class="stage-tabs" id="acStageTabs">
+        <div class="stab on" onclick="acGoStage(0)"><div class="stab-n">01</div><div class="stab-t">Situation</div></div>
+        <div class="stab" onclick="acGoStage(1)"><div class="stab-n">02</div><div class="stab-t">Opener</div></div>
+        <div class="stab" onclick="acGoStage(2)"><div class="stab-n">03</div><div class="stab-t">Qualify</div></div>
+        <div class="stab" onclick="acGoStage(3)"><div class="stab-n">04</div><div class="stab-t">The Pitch</div></div>
+        <div class="stab" onclick="acGoStage(4)"><div class="stab-n">05</div><div class="stab-t">Objections</div></div>
+        <div class="stab" onclick="acGoStage(5)"><div class="stab-n">06</div><div class="stab-t">Close</div></div>
+      </div>
+      <div class="cc-wrap">
+        <div class="cc-script">
+          <div class="sc-content" id="acContent"></div>
+          <div class="sc-nav">
+            <button class="snbtn prev" onclick="acGoStage(acStage-1)">← Back</button>
+            <div class="s-prog" id="acProg">Stage 1 of 6</div>
+            <button class="snbtn next" onclick="acGoStage(acStage+1)">Next →</button>
+          </div>
+        </div>
+        <div class="cc-right">
+          <div class="cc-prop">
+            <div class="cc-prop-lbl">Listing Info</div>
+            <div class="cc-pf"><div class="cc-pfl">Agent Name</div><input class="cc-pfi" id="acAgent" placeholder="Jane Smith" oninput="acRender()"></div>
+            <div class="cc-pf"><div class="cc-pfl">Property Address</div><input class="cc-pfi" id="acAddr" placeholder="304 Hiram St, Punta Gorda"></div>
+            <div class="cc-pr">
+              <div class="cc-pf"><div class="cc-pfl">List Price</div><input class="cc-pfi" id="acPrice" placeholder="$185,000"></div>
+              <div class="cc-pf"><div class="cc-pfl">Days on Market</div><input class="cc-pfi" id="acDOM" placeholder="47" oninput="acRender()"></div>
+            </div>
+            <div class="cc-pf" style="margin-top:.35rem;">
+              <div class="cc-pfl">Property Situation</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-top:.28rem;">
+                <div class="sit-pill on" onclick="setSit(this,'fresh')">🟢 Fresh Listing</div>
+                <div class="sit-pill" onclick="setSit(this,'reduced')">🔻 Price Reduced</div>
+                <div class="sit-pill" onclick="setSit(this,'sitting')">⏳ Sitting 60+ Days</div>
+                <div class="sit-pill" onclick="setSit(this,'expired')">❌ Expired / Relisted</div>
+              </div>
+            </div>
+          </div>
+          <div class="cc-objs">
+            <div class="cc-obj-lbl">Objection Handlers</div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"We have multiple offers." <span class="obj-arr">▼</span></div><div class="obj-a">"That's great — I won't waste your time with a lowball. I can close in 14 days, all cash, no financing contingency, no repairs. If speed and certainty matter to your seller, I'd love to get in."</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"The seller won't go that low." <span class="obj-arr">▼</span></div><div class="obj-a">"I completely understand. What would the seller need to see to make a cash offer worth considering? I'm not trying to steal it — I just need the numbers to work. Is there flexibility if I can close fast and clean?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"They want a conventional buyer." <span class="obj-arr">▼</span></div><div class="obj-a">"Makes sense. I just want to make sure they've seen a cash offer first. Cash closes in 2 weeks with zero risk of financing falling through. Is the seller aware of what that certainty is worth?"</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"We're not taking below asking." <span class="obj-arr">▼</span></div><div class="obj-a">"No problem — can I ask how long it's been listed? I ask because sellers sometimes warm up to a fast cash close after a few months on market. I'd love to stay in touch if the situation changes."</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"Send me proof of funds." <span class="obj-arr">▼</span></div><div class="obj-a">"Absolutely — what's the best email? I'll send that today. Before I do — is there any flexibility on price or timeline? I want to make sure submitting makes sense for both sides."</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"What are you planning to do with it?" <span class="obj-arr">▼</span></div><div class="obj-a">"I'm a buy-and-hold investor — rental property. I move fast and don't need inspections to kill the deal. Seller gets a clean close, I get a property that works for my portfolio."</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"It's already under contract." <span class="obj-arr">▼</span></div><div class="obj-a">"Congratulations — hope it closes smoothly. Would it be okay if I reach out in case it falls through? Financing deals collapse more than people expect and I can move immediately."</div></div>
+            <div class="obj-card" onclick="ccToggleObj(this)"><div class="obj-q">"Call me back next week." <span class="obj-arr">▼</span></div><div class="obj-a">"Of course. Is there a specific day and time that works best? I want to make sure I catch you — I'm actively looking in this area right now."</div></div>
+          </div>
+          <div class="disp-strip">
+            <div class="disp-lbl">Disp:</div>
+            <button class="db cb" onclick="ccDisp(this)">📞 Callback</button>
+            <button class="db bk" onclick="ccDisp(this)">📝 Offer Sent</button>
+            <button class="db ni" onclick="ccDisp(this)">✗ No Deal</button>
+            <button class="db wn" onclick="ccDisp(this)">VM Left</button>
+            <input class="notes-in" placeholder="Notes on this listing...">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+// ── DATE ──
+document.getElementById('topDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+
+// ── CALLER ──
+let curCaller='Christian';
+function setCaller(el,name){document.querySelectorAll('.cpill').forEach(p=>p.classList.remove('on'));el.classList.add('on');curCaller=name;ccRender();if(typeof acRender==='function')acRender();}
+
+// ── NAV ──
+function showTool(id,el){
+  document.querySelectorAll('.tool-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ──────────────────────────────────────
+// MAO CALCULATOR
+// ──────────────────────────────────────
+const MIN_GY=8.5,MIN_CAP=5.01;
+function mFmt(n){if(isNaN(n)||!isFinite(n))return '$—';if(n<0)return'-$'+Math.abs(Math.round(n)).toLocaleString();if(n>=1e6)return'$'+(n/1e6).toFixed(2)+'M';if(n>=1000)return'$'+Math.round(n).toLocaleString();return'$'+Math.round(n);}
+function mPct(n){return isNaN(n)||!isFinite(n)?'—%':n.toFixed(2)+'%';}
+function mg(id){return parseFloat(document.getElementById(id).value)||0;}
+function mSetV(id,cls,txt){const el=document.getElementById(id);el.className='mc-v '+cls;el.textContent=txt;}
+
+function maoCalc(){
+  const arv=mg('m_arv'),disc=mg('m_disc')/100,rehab=mg('m_rehab'),assign=mg('m_assign'),closing=mg('m_close'),rent=mg('m_rent'),expR=mg('m_exp')/100;
+  document.getElementById('m_discS').textContent=mg('m_disc')+'%';
+  document.getElementById('m_expS').textContent=mg('m_exp')+'%';
+  const discounted=arv*disc,mao=discounted-rehab-assign-closing,ok=mao>0;
+  const basis=mao+rehab,annRent=rent*12,noi=annRent*(1-expR);
+  const gy=ok&&basis>0?(annRent/basis)*100:0,cap=ok&&basis>0?(noi/basis)*100:0;
+  const equity=ok&&arv>0?((arv-basis)/arv)*100:0;
+  const gyP=ok&&gy>=MIN_GY,capP=ok&&cap>=MIN_CAP,isDeal=gyP&&capP;
+  document.getElementById('bDisc').textContent=mFmt(discounted);
+  document.getElementById('bRehab').textContent=ok?'-'+mFmt(rehab):'—';
+  document.getElementById('bAssign').textContent=ok?'-'+mFmt(assign):'—';
+  document.getElementById('bClose').textContent=ok?'-'+mFmt(closing):'—';
+  document.getElementById('bSeller').textContent=ok?mFmt(mao):'—';
+  document.getElementById('bInv').textContent=ok?mFmt(mao+assign):'—';
+  document.getElementById('bAllin').textContent=ok?mFmt(mao+assign+rehab):'—';
+  const h=document.getElementById('mHero'),v=document.getElementById('mV'),p=document.getElementById('mPill'),s=document.getElementById('mS'),vr=document.getElementById('mVR');
+  if(!ok){h.className='mao-hero nodeal';v.className='mao-v r';v.textContent='Negative';p.className='vpill nodeal';p.textContent='FALSE ✗';s.textContent='Numbers don\'t work — lower costs or raise ARV';vr.textContent='MAO is negative';}
+  else if(isDeal){h.className='mao-hero deal';v.className='mao-v g';v.textContent=mFmt(mao);p.className='vpill deal';p.textContent='TRUE ✓';s.textContent='Offer up to '+mFmt(mao)+' · GY '+mPct(gy)+' · Cap '+mPct(cap);vr.textContent='Both thresholds met — this is a deal';}
+  else{h.className='mao-hero nodeal';v.className='mao-v r';v.textContent=mFmt(mao);p.className='vpill nodeal';p.textContent='FALSE ✗';const issues=[];if(!gyP)issues.push('GY '+mPct(gy)+' < 8.50%');if(!capP)issues.push('Cap '+mPct(cap)+' < 5.01%');s.textContent=issues.join(' · ');vr.textContent='Lower costs or find better rent comp';}
+  mSetV('mGY',!ok?'n':gyP?'g':'r',ok?mPct(gy):'—%');
+  mSetV('mCap',!ok?'n':capP?'g':'r',ok?mPct(cap):'—%');
+  mSetV('mProf','b',mFmt(assign));
+  mSetV('mEq',ok?'a':'n',ok?mPct(equity):'—%');
+  const gyW=ok?Math.min((gy/15)*100,100):0,capW=ok?Math.min((cap/10)*100,100):0;
+  document.getElementById('mGYb').style.cssText=`width:${gyW}%;background:${!ok?'var(--muted)':gyP?'var(--green)':'var(--red)'}`;
+  document.getElementById('mCapb').style.cssText=`width:${capW}%;background:${!ok?'var(--muted)':capP?'var(--green)':'var(--red)'}`;
+  document.getElementById('dGY').style.background=!ok?'var(--muted)':gyP?'var(--green)':'var(--red)';
+  document.getElementById('dCap').style.background=!ok?'var(--muted)':capP?'var(--green)':'var(--red)';
+}
+function maoReset(){['m_arv','m_disc','m_rehab','m_assign','m_close','m_rent','m_exp'].forEach((id,i)=>{document.getElementById(id).value=[250000,70,40000,15000,3000,1650,40][i];});maoCalc();}
+function maoCopy(){
+  const arv=mg('m_arv'),disc=mg('m_disc'),rehab=mg('m_rehab'),assign=mg('m_assign'),closing=mg('m_close'),rent=mg('m_rent'),exp=mg('m_exp');
+  const mao=(arv*(disc/100))-rehab-assign-closing,basis=mao+rehab,annRent=rent*12,noi=annRent*(1-exp/100);
+  const gy=basis>0?(annRent/basis)*100:0,cap=basis>0?(noi/basis)*100:0,isDeal=mao>0&&gy>=8.5&&cap>=5.01;
+  const txt=`DEAL ANALYSIS - Virtex Solutions LLC\n------------------------------\nARV: ${mFmt(arv)} | Discount: ${disc}%\nRehab: ${mFmt(rehab)} | Assignment: ${mFmt(assign)} | Closing: ${mFmt(closing)}\n------------------------------\nMAX ALLOWABLE OFFER: ${mFmt(mao)}\nSeller receives: ${mFmt(mao)}\nInvestor pays: ${mFmt(mao+assign)}\nInvestor all-in: ${mFmt(mao+assign+rehab)}\n------------------------------\nRent: ${mFmt(rent)}/mo | GY: ${mPct(gy)} | Cap: ${mPct(cap)}\nVERDICT: ${isDeal?'DEAL - TRUE':'NOT A DEAL - FALSE'}`;
+  const btn=document.getElementById('maoCopyBtn');
+  const done=()=>{btn.textContent='Copied ✓';setTimeout(()=>btn.textContent='Copy Summary',2000);};
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done);}else{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;top:0;left:0;opacity:0;';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}}catch(e){prompt('Copy:',txt);}
+}
+maoCalc();
+
+// ──────────────────────────────────────
+// REHAB ESTIMATOR
+// ──────────────────────────────────────
+let rCurQ=0,rAns={};
+const RTOTAL=10;
+const RC={q1:{A:[0,0,0],B:[5000,8000,12000],C:[20000,35000,50000],D:[55000,80000,110000]},q2:{A:[0,0,0],B:[500,1500,3000],C:[4000,8000,14000],D:[0,0,0]},q2sqft:[6,9,13],q3:{A:[0,0,0],B:[300,500,800],C:[4500,7000,9500],D:[5000,7500,10000]},q4:{A:[0,0,0],B:[3000,5000,8000],C:[12000,18000,25000],D:[22000,32000,45000]},q5:{A:[0,0,0],B:[800,1500,2500],C:[4000,6500,9000],D:[8000,12000,16000]},q6:{A:[0,0,0],B:[1.5,2.5,3.5],C:[2.5,4,5.5]},q7:{A:[0,0,0],B:[2000,4000,7000],C:[8000,15000,25000]},q8:{A:[0,0,0],B:[1500,3000,5000],C:[5000,10000,18000],D:[15000,28000,45000]},q9w:{A:[0,0,0],B:[0,0,0],C:[600,850,1100],D:[300,500,700]},q10:{A:[0,0,0],B:[500,1500,3000],C:[5000,10000,18000],D:[15000,25000,40000]}};
+const COSM=[2,4,6];
+function rSqft(){return parseFloat(document.getElementById('rSqft').value)||1200;}
+function rBaths(){return parseFloat(document.getElementById('rBaths').value)||2;}
+
+function rSel(qn,val,el){rAns[qn]=val;document.querySelectorAll(`#ro${qn} .opt`).forEach(o=>o.classList.remove('sel'));el.classList.add('sel');document.getElementById('rNext').disabled=false;rehCalc();}
+
+function rehCalc(){
+  const sqft=rSqft(),baths=rBaths(),win=Math.max(Math.round(sqft/120),4);
+  let lo=sqft*COSM[0],mi=sqft*COSM[1],hi=sqft*COSM[2];
+  const add=(c)=>{if(c){lo+=c[0];mi+=c[1];hi+=c[2];}};
+  if(rAns[1])add(RC.q1[rAns[1]]);
+  if(rAns[2]){if(rAns[2]==='D'){lo+=sqft*RC.q2sqft[0];mi+=sqft*RC.q2sqft[1];hi+=sqft*RC.q2sqft[2];}else add(RC.q2[rAns[2]]);}
+  if(rAns[3])add(RC.q3[rAns[3]]);
+  if(rAns[4])add(RC.q4[rAns[4]]);
+  if(rAns[5]){const c=RC.q5[rAns[5]];lo+=c[0]*baths;mi+=c[1]*baths;hi+=c[2]*baths;}
+  if(rAns[6]){const r=RC.q6[rAns[6]],eff=rAns[6]==='B'?sqft*0.4:sqft;lo+=eff*r[0];mi+=eff*r[1];hi+=eff*r[2];}
+  if(rAns[7])add(RC.q7[rAns[7]]);
+  if(rAns[8])add(RC.q8[rAns[8]]);
+  if(rAns[9]){const c=RC.q9w[rAns[9]];lo+=c[0]*win;mi+=c[1]*win;hi+=c[2]*win;}
+  if(rAns[10])add(RC.q10[rAns[10]]);
+  lo=Math.round(lo*1.1);mi=Math.round(mi*1.1);hi=Math.round(hi*1.1);
+  const fmt=n=>n>=1000?'$'+Math.round(n/1000)+'k':'$'+n;
+  const answered=Object.keys(rAns).length;
+  if(answered<2&&!document.getElementById('rSqft').value){document.getElementById('rehResults').innerHTML='<div class="reh-empty"><div class="re-icon">🏚</div><div class="re-t">Answer the questions</div><div class="re-s">Complete the questionnaire to see your estimate.</div></div>';return;}
+  const year=parseInt(document.getElementById('rYear').value)||2000;
+  const flags=[];
+  if(rAns[2]==='D')flags.push({d:'red',t:'Full roof replacement needed — get 3 bids before closing'});
+  if(rAns[2]==='C')flags.push({d:'amber',t:'Aging roof — verify insurability before making offer'});
+  if(rAns[3]==='C'||rAns[3]==='D')flags.push({d:'red',t:'HVAC replacement required — Florida non-negotiable'});
+  if(rAns[8]==='C'||rAns[8]==='D')flags.push({d:'red',t:'Mold / water damage — get pro remediation estimate before offer'});
+  if(year<1990)flags.push({d:'amber',t:'Pre-1990 build — check for polybutylene pipes and aluminum wiring'});
+  if(year<1980)flags.push({d:'red',t:'Pre-1980 — potential asbestos and lead paint'});
+  if(rAns[9]==='C')flags.push({d:'amber',t:'Impact window upgrade needed — factor into MAO'});
+  if(rAns[10]==='C'||rAns[10]==='D')flags.push({d:'red',t:'Pool issues — get separate contractor estimate'});
+  if(flags.length===0)flags.push({d:'green',t:'No major red flags — standard due diligence still applies'});
+  document.getElementById('rehResults').innerHTML=`
+    <div class="range-hero">
+      <div class="rh low"><div class="rh-lbl">Low</div><div class="rh-v">${fmt(lo)}</div><div class="rh-s">Best case</div></div>
+      <div class="rh mid"><div class="rh-lbl">Mid</div><div class="rh-v">${fmt(mi)}</div><div class="rh-s">Most likely</div></div>
+      <div class="rh high"><div class="rh-lbl">High</div><div class="rh-v">${fmt(hi)}</div><div class="rh-s">Budget for this</div></div>
+    </div>
+    <div class="flags-card"><div class="flags-t">⚑ Red Flags</div>${flags.map(f=>`<div class="flag-i"><div class="fdot ${f.d}"></div>${f.t}</div>`).join('')}</div>
+    <div class="sum-card"><div class="sc-t">10% contingency included in all figures</div><div class="sc-r"><span class="sc-lbl">SW Florida market rates 2024–2025</span><span class="sc-rng" style="color:var(--muted);">${fmt(lo)} – ${fmt(hi)}</span></div></div>`;
+}
+
+function rGoQ(n){
+  document.getElementById(`rq${rCurQ}`).classList.remove('active');
+  rCurQ=Math.max(0,Math.min(RTOTAL,n));
+  document.getElementById(`rq${rCurQ}`).classList.add('active');
+  const pct=(rCurQ/RTOTAL)*100;
+  document.getElementById('rProgF').style.width=pct+'%';
+  document.getElementById('rProgC').textContent=rCurQ===0?'Property Info':`${rCurQ} / ${RTOTAL}`;
+  document.getElementById('rProgL').textContent=rCurQ===0?'Property Info':`Question ${rCurQ} of ${RTOTAL}`;
+  document.getElementById('rBack').style.display=rCurQ>0?'':'none';
+  const nb=document.getElementById('rNext');
+  nb.textContent=rCurQ===0?'Start →':rCurQ===RTOTAL?'Done →':'Next →';
+  nb.disabled=rCurQ>0&&!rAns[rCurQ];
+}
+function rNext(){if(rCurQ<RTOTAL)rGoQ(rCurQ+1);}
+function rPrev(){if(rCurQ>0)rGoQ(rCurQ-1);}
+rGoQ(0);
+
+// ──────────────────────────────────────
+// OFFER GENERATOR
+// ──────────────────────────────────────
+let offerTone='professional';
+function og(id){return document.getElementById(id).value.trim();}
+function setOfferTone(el,t){document.querySelectorAll('.tpill').forEach(p=>p.classList.remove('on'));el.classList.add('on');offerTone=t;offerRender();}
+
+function buildOffer(){
+  const yn=og('oYN')||'[Your Name]',yp=og('oYP')||'[Phone]',ye=og('oYE')||'[Email]';
+  const an=og('oAN')||'[Agent Name]',br=og('oBR'),pa=og('oPA')||'[Property Address]';
+  const oa=og('oOA')||'[Offer]',ct=og('oCT')||'14 days',em=og('oEM')||'[Earnest]',ip=og('oIP')||'7 days';
+  const today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const brl=br?` at ${br}`:'';
+  if(offerTone==='professional')return`${today}\n\nHi ${an},\n\nI hope this message finds you well. My name is ${yn} — I'm a cash buyer and real estate investor based here in Southwest Florida.\n\nI'm reaching out regarding the property located at:\n\n${pa}\n\nI'd like to present the following offer for your consideration:\n\n  Purchase Price:      ${oa}\n  Closing Timeline:    ${ct} from executed contract\n  Earnest Money:       ${em}\n  Inspection Period:   ${ip}\n  Financing:           All cash — no financing contingency\n  Condition:           As-is — no repairs requested\n\nThis is a straightforward cash offer with a fast close. No financing contingencies, no delays.\n\nIf this works or if there's a number that makes more sense, please don't hesitate to reach out.\n\nBest regards,\n${yn}\n${yp}\n${ye}\nVirtex Solutions LLC`;
+  if(offerTone==='friendly')return`${today}\n\nHey ${an}!\n\nMy name is ${yn} — I'm a local cash buyer here in Southwest Florida and I came across your listing at ${pa}.\n\nWanted to throw an offer your way:\n\n  Purchase Price:      ${oa}\n  Close:               ${ct} — all cash, no financing\n  Earnest:             ${em}\n  Inspection Period:   ${ip}\n  Condition:           As-is, no repairs\n\nSuper clean offer — cash, fast close, no hassle. If the number doesn't quite work let me know what would.\n\nHappy to hop on a quick call anytime!\n\n${yn}\n${yp}\n${ye}\nVirtex Solutions LLC`;
+  return`${today}\n\n${an}${brl} —\n\nCash offer on ${pa}:\n\nPrice:       ${oa}\nClose:       ${ct}\nEarnest:     ${em}\nInspection:  ${ip}\nFinancing:   None — cash\nCondition:   As-is\n\nLet me know if this works or what number gets it done.\n\n${yn} | ${yp} | ${ye}\nVirtex Solutions LLC`;
+}
+
+function offerRender(){
+  const hasMin=og('oAN')||og('oPA')||og('oOA');
+  if(!hasMin){document.getElementById('offerPreview').innerHTML='<div class="off-empty"><div class="oe-icon">📋</div><div class="oe-t">Fill in the fields</div><div class="oe-s">Enter agent name, address, and offer amount to generate the letter.</div></div>';return;}
+  const text=buildOffer();
+  document.getElementById('offerPreview').innerHTML=`<div class="offer-card"><div class="offer-card-hdr"><span>Offer — ${offerTone.charAt(0).toUpperCase()+offerTone.slice(1)}</span><button class="copy-mini" onclick="offerCopy()">Copy</button></div><div class="offer-text">${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></div>`;
+}
+
+function offerCopy(){
+  const text=buildOffer();if(!text)return;
+  const btn=document.getElementById('offCopyBtn');
+  const done=()=>{btn.textContent='Copied ✓';setTimeout(()=>btn.textContent='Copy Offer',2000);};
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done);}else{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;top:0;left:0;opacity:0;';document.body.appendChild(ta);ta.focus();ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}}catch(e){prompt('Copy:',text);}
+}
+function offerReset(){['oYN','oYP','oYE','oAN','oBR','oPA','oOA','oCT','oEM','oIP'].forEach(id=>document.getElementById(id).value='');offerRender();}
+
+// ──────────────────────────────────────
+// CALL COMPANION
+// ──────────────────────────────────────
+let ccStage=0;
+const ccStages=[
+  {lbl:'Stage 01',title:'THE OPENER',sub:'Goal: Get them to stay on the line. Warm, local, human. DO NOT mention taxes.',blocks:[{t:'say',s:`"Hey, is this <em>[Owner Name]</em>? Hey, my name is <em>${()=>curCaller}</em> — I'm a local real estate investor here in the area. I'm not a realtor — I actually buy homes directly from owners. I came across your property and just wanted to reach out personally. Are you the owner?"`},{t:'do',s:'Wait for confirmation. If yes — move to Stage 2. Stay calm and natural.'},{t:'if',s:'If they ask "how did you get my number" → use the objection handler on the right.'}],tips:['Keep energy at 6/10 — conversational, not salesy.','Goal here is one thing: confirm ownership and keep them on the line.']},
+  {lbl:'Stage 02',title:'QUALIFY',sub:'Goal: Confirm ownership, occupancy, and open the door to a selling conversation.',blocks:[{t:'say',s:'"Quick question — are you currently living at the property or is it a rental?"'},{t:'do',s:'Listen and note. Owner occupied = emotional. Rental = transactional.'},{t:'say',s:'"Got it. And are you at a point where selling would make sense, or are you pretty set on holding onto it?"'},{t:'if',s:'If they say "maybe" / "depends" / "tell me more" → that\'s a YES. Move to Stage 3.'}],tips:['Never ask two questions at once.','Rental owners move faster — less emotional attachment.']},
+  {lbl:'Stage 03',title:'MOTIVATION',sub:'Goal: Understand their situation without prying. Let them talk.',blocks:[{t:'say',s:'"Can I ask — what would have to be true for selling to make sense for you right now?"'},{t:'do',s:'Shut up and listen. This answer tells you everything.'},{t:'say',s:'"And what\'s your timeline — are you in a rush or more of a down the road thing?"'},{t:'if',s:'If they mention financial stress, taxes, repairs, tired of property → you\'re in. Acknowledge it before pitching.'}],tips:['The more they talk the better.','Never bring up taxes unless they do.']},
+  {lbl:'Stage 04',title:'THE PITCH',sub:'Goal: Fast close, cash, no hassle, taxes handled. Under 60 seconds.',blocks:[{t:'say',s:'"Here\'s what I do — I buy properties directly, for cash, as-is. No repairs, no showings, no commissions. We typically close in 2 to 3 weeks. And if there are any back taxes, those get handled at closing from the sale proceeds — you walk away completely clean."'},{t:'do',s:'Pause. Let it land. Don\'t rush to fill the silence.'},{t:'say',s:'"I can\'t give you a number until I\'ve seen the property — I don\'t want to guess. Can we do a quick walkthrough? No obligation, no pressure."'}],tips:['"As-is" and "no commissions" are your two most powerful phrases.','The taxes handled at closing line is your secret weapon.']},
+  {lbl:'Stage 05',title:'OBJECTIONS',sub:'Use the objection handler cards on the right. Stay calm — every objection is a question in disguise.',blocks:[{t:'do',s:'Use the objection handler cards on the right panel for any pushback.'},{t:'if',s:'Price objection → "I can\'t compete with retail — I offer speed and certainty. For some that trade-off is worth it."'},{t:'if',s:'Need to think → "Of course. What specifically is making you hesitate? Sometimes I can answer that right now."'},{t:'if',s:'Taxes are paid → "Great news. Are you still open to a conversation or are you set on holding it?"'}],tips:['Never argue. Agree first, then reframe.','Every objection that isn\'t a hard no is a buying signal.']},
+  {lbl:'Stage 06',title:'THE CLOSE',sub:'Goal: Book the walkthrough or a firm callback. Always leave with a next step.',blocks:[{t:'say',s:'"Can we set up a quick 15-minute walkthrough? I just want to take a look so I can put a real number together. No cost, no commitment."'},{t:'do',s:'Suggest two specific times. "Would Tuesday afternoon or Wednesday morning work?"'},{t:'say',s:`"Perfect. I\'ll see you at the property — I\'ll send a quick text to confirm. Really appreciate your time. Talk soon."`},{t:'if',s:'No walkthrough → lock in a callback time. A callback is still a win.'}],tips:['Always leave with a next step. No next step = dead lead.','Text them immediately after hanging up so they have your number.']}
+];
+
+function ccRender(){
+  const s=ccStages[ccStage];
+  let html=`<div class="s-hdr"><div class="s-lbl">${s.lbl}</div><div class="s-title">${s.title}</div><div class="s-sub">${s.sub}</div></div>`;
+  s.blocks.forEach(b=>{
+    let txt=typeof b.s==='function'?b.s():b.s;
+    txt=txt.replace(/\$\{[^}]+\}/g,m=>{try{return eval(m.slice(2,-1))();}catch(e){return m;}});
+    html+=`<div class="sblock"><div class="stag ${b.t}">${b.t==='say'?'SAY':b.t==='do'?'DO':'IF / WHEN'}</div><div class="sline ${b.t}">${txt}</div></div>`;
+  });
+  if(s.tips&&s.tips.length){html+=`<div class="tip-box"><div class="tip-lbl">Tips</div>${s.tips.map(t=>`<div class="tip-item">${t}</div>`).join('')}</div>`;}
+  document.getElementById('ccContent').innerHTML=html;
+  document.getElementById('ccProg').textContent=`Stage ${ccStage+1} of ${ccStages.length}`;
+  document.querySelectorAll('.stab').forEach((t,i)=>{t.classList.remove('on','done');if(i===ccStage)t.classList.add('on');else if(i<ccStage)t.classList.add('done');});
+  document.getElementById('ccContent').scrollTop=0;
+}
+function ccGoStage(n){if(n<0||n>=ccStages.length)return;ccStage=n;ccRender();}
+function ccToggleObj(card){const was=card.classList.contains('open');document.querySelectorAll('.obj-card').forEach(c=>c.classList.remove('open'));if(!was)card.classList.add('open');}
+function ccDisp(btn){document.querySelectorAll('.db').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+ccRender();
+
+// AGENT CALL COMPANION
+let acStage=0, acSit='fresh';
+const sitLabels={fresh:'Fresh Listing',reduced:'Price Reduced',sitting:'Sitting 60+ Days',expired:'Expired / Relisted'};
+
+function setSit(el,sit){
+  document.querySelectorAll('.sit-pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  acSit=sit;
+  acRender();
+}
+function acAgentName(){return document.getElementById('acAgent').value.trim()||'[Agent Name]';}
+
+const acStages=[
+  {lbl:"Stage 01",title:"SITUATION CHECK",sub:"Select the property situation on the right before you dial.",
+   blocks:[
+    {t:"do",s:"Pick the property situation on the right. Each one changes your opening angle."},
+    {t:"if",s:"<strong>Fresh Listing</strong> - Lead with speed. Cash, fast close, no contingencies."},
+    {t:"if",s:"<strong>Price Reduced</strong> - Lead with relief. I saw the price came down - perfect time for a cash offer."},
+    {t:"if",s:"<strong>Sitting 60+ Days</strong> - Lead with the problem. Been on a while - a cash buyer solves that today."},
+    {t:"if",s:"<strong>Expired / Relisted</strong> - Lead with empathy. Did not sell before - cash works differently than retail."},
+   ],
+   tips:["Know your DOM before you dial - it changes your leverage.","Longer on market means more flexible seller."]},
+  {lbl:"Stage 02",title:"THE OPENER",sub:"Lead with cash buyer immediately. Agents respect people who get to the point fast.",
+   blocks:[
+    {t:"say",s:"Hey, is this [Agent Name]? My name is [Your Name] - I am a local cash buyer here in Southwest Florida. I am calling about the property at [address] - is that still available?"},
+    {t:"do",s:"Wait for confirmation. If yes, continue immediately. Keep it under 20 seconds."},
+    {t:"say",s:"Great - I have been looking in that area and this one caught my eye. I buy with cash, close in two weeks, no financing, no repairs. Can I ask you a couple quick questions?"},
+    {t:"if",s:"If they say send me an email - get their email, then ask your key questions anyway before hanging up."},
+   ],
+   tips:["Cash buyer in the first sentence is the magic phrase for agents.","Be direct and fast - agents screen calls constantly."]},
+  {lbl:"Stage 03",title:"QUALIFY THE DEAL",sub:"Understand the seller motivation and price flexibility before making any offer.",
+   blocks:[
+    {t:"say",s:"Quick question - do you know why the seller is moving? Are they in a rush or is this more of a when-the-right-offer-comes situation?"},
+    {t:"do",s:"Listen carefully. Motivated seller means flexible on price. Not motivated means price is firm - move on."},
+    {t:"say",s:"Has the seller had any offers? And is the list price firm or is there room to talk if I can close fast and clean?"},
+    {t:"if",s:"<strong>DOM 60+</strong> - It has been on a while - has the seller thought about adjusting for a quick cash close?"},
+    {t:"if",s:"<strong>Price reduced</strong> - I saw the price came down - is there still flexibility for the right buyer?"},
+   ],
+   tips:["Never ask what is the lowest they will take - ask about flexibility for speed instead.","DOM is your best leverage."]},
+  {lbl:"Stage 04",title:"THE PITCH",sub:"Position yourself as the easiest cleanest close the agent has seen this week.",
+   blocks:[
+    {t:"say",s:"Here is what I can offer - all cash, 14-day close, no financing contingency, no repairs requested, I cover my own closing costs. The seller gets certainty and speed. No waiting on a bank, no appraisal issues, no deal collapsing at the finish line."},
+    {t:"do",s:"Pause. Let the agent absorb it. Do not rush to fill the silence."},
+    {t:"say",s:"I know my number might come in below asking - but when you factor in no repair credits, no extended carry costs, and a guaranteed close, the net to your seller is often closer than it looks. Does that make sense to present?"},
+    {t:"if",s:"Receptive - move to close. Do not over-explain. If pushback on price - go to objections first."},
+   ],
+   tips:["Guaranteed close and no financing contingency are your two most powerful phrases.","Let the agent sell it to the seller - make it easy for them."]},
+  {lbl:"Stage 05",title:"HANDLE OBJECTIONS",sub:"Use the objection cards on the right. Stay calm - agents have heard everything.",
+   blocks:[
+    {t:"do",s:"Use the objection handler cards on the right panel for any pushback."},
+    {t:"if",s:"Price too low - What would the seller need to see to say yes? Give me a target and I will see if the numbers work."},
+    {t:"if",s:"Multiple offers - Perfect. I do not need inspections to slow me down. I can close faster than anyone else at the table."},
+    {t:"if",s:"Not flexible - Understood. Can I stay in touch in case the situation changes? These things shift."},
+    {t:"if",s:"Proof of funds - Absolutely - what is your email? I will have that to you today. If funds check out, is the seller open to a conversation?"},
+   ],
+   tips:["Never argue price on the first call. Build a relationship, stay in the deal.","Position yourself as the path of least resistance for the agent."]},
+  {lbl:"Stage 06",title:"THE CLOSE",sub:"Submit an offer, get a showing, or lock in a callback. Always leave with a next step.",
+   blocks:[
+    {t:"say",s:"Here is what I would like to do - let me put a written offer together and get it to you today. What is the best email for you?"},
+    {t:"do",s:"Get their email. Confirm the address. Tell them exactly when to expect it."},
+    {t:"say",s:"I will have it over within the hour. And if I can do a quick 15-minute walkthrough before I finalize numbers that would help me sharpen the offer. Any flexibility for a showing this week?"},
+    {t:"if",s:"No showing - send the offer anyway. Written offers create momentum."},
+    {t:"if",s:"Call back - lock in a specific day and time. Would Thursday morning around 10 work?"},
+   ],
+   tips:["Send your offer the same day - agents lose interest fast.","Use the Offer Generator to build it in 60 seconds.","A written offer always moves the conversation forward even if countered."]}
+]
+
+function acRender(){
+  const s=acStages[acStage];
+  let html=`<div class="s-hdr"><div class="s-lbl">${s.lbl} &nbsp;·&nbsp; <span style="color:var(--amber);">${sitLabels[acSit]}</span></div><div class="s-title">${s.title}</div><div class="s-sub">${s.sub}</div></div>`;
+  s.blocks.forEach(b=>{
+    const txt=b.s;
+    html+=`<div class="sblock"><div class="stag ${b.t}">${b.t==='say'?'SAY':b.t==='do'?'DO':'IF / WHEN'}</div><div class="sline ${b.t}">${txt}</div></div>`;
+  });
+  if(s.tips&&s.tips.length){html+=`<div class="tip-box"><div class="tip-lbl">Tips</div>${s.tips.map(t=>`<div class="tip-item">${t}</div>`).join('')}</div>`;}
+  document.getElementById('acContent').innerHTML=html;
+  document.getElementById('acProg').textContent=`Stage ${acStage+1} of ${acStages.length}`;
+  const tabs=document.querySelectorAll('#acStageTabs .stab');
+  tabs.forEach((t,i)=>{t.classList.remove('on','done');if(i===acStage)t.classList.add('on');else if(i<acStage)t.classList.add('done');});
+  document.getElementById('acContent').scrollTop=0;
+}
+function acGoStage(n){if(n<0||n>=acStages.length)return;acStage=n;acRender();}
+acRender();
+
+</script>
+</body>
+</html>
